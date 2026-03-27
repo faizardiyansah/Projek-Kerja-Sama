@@ -43,6 +43,15 @@
         <a href="{{ route('projects', array_merge(request()->except('status'), ['status' => 'AKTIF'])) }}" class="rounded-xl px-4 py-2 text-sm font-medium {{ request('status') == 'AKTIF' ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50' }} transition-all">
             Aktif
         </a>
+        <a href="{{ route('projects', array_merge(request()->except('status'), ['status' => 'Penjajakan'])) }}" class="rounded-xl px-4 py-2 text-sm font-medium {{ request('status') == 'Penjajakan' ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50' }} transition-all">
+            Penjajakan
+        </a>
+        <a href="{{ route('projects', array_merge(request()->except('status'), ['status' => 'Rapat Kedua'])) }}" class="rounded-xl px-4 py-2 text-sm font-medium {{ request('status') == 'Rapat Kedua' ? 'bg-purple-500 text-white shadow-md shadow-purple-500/25' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50' }} transition-all">
+            Rapat Kedua
+        </a>
+        <a href="{{ route('projects', array_merge(request()->except('status'), ['status' => 'Penentuan PIC'])) }}" class="rounded-xl px-4 py-2 text-sm font-medium {{ request('status') == 'Penentuan PIC' ? 'bg-cyan-500 text-white shadow-md shadow-cyan-500/25' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50' }} transition-all">
+            Penentuan PIC
+        </a>
     </div>
 
     {{-- Project Cards Grid --}}

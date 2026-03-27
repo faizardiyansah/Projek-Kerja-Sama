@@ -8,21 +8,42 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
+        /* ===== Base Reset & Font ===== */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', sans-serif; }
+
+        /* ===== Login Background ===== */
         .login-bg {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
             min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
         }
+
+        /* ===== Glass Card ===== */
         .glass-card {
             background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
         }
+
+        /* ===== Input Fields ===== */
         .input-field {
             background: rgba(255,255,255,0.08);
             border: 1px solid rgba(255,255,255,0.15);
             color: white;
             transition: all 0.2s;
+            width: 100%;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
         }
         .input-field::placeholder { color: rgba(255,255,255,0.4); }
         .input-field:focus {
@@ -31,49 +52,212 @@
             background: rgba(244,201,0,0.08);
             box-shadow: 0 0 0 3px rgba(244,201,0,0.15);
         }
+        .input-field-password {
+            padding-right: 2.5rem;
+        }
+
+        /* ===== Button ===== */
         .btn-login {
             background: linear-gradient(135deg, #f4c900, #e6b800);
             color: #0f172a;
             font-weight: 700;
             transition: all 0.2s;
+            width: 100%;
+            border-radius: 0.75rem;
+            padding: 0.875rem;
+            font-size: 0.875rem;
+            letter-spacing: 0.025em;
+            border: none;
+            cursor: pointer;
         }
         .btn-login:hover {
             transform: translateY(-1px);
             box-shadow: 0 8px 25px rgba(244,201,0,0.4);
         }
         .btn-login:active { transform: translateY(0); }
+
+        /* ===== Dot Pattern ===== */
         .dot-pattern {
             background-image: radial-gradient(rgba(244,201,0,0.15) 1px, transparent 1px);
             background-size: 24px 24px;
+            position: fixed;
+            inset: 0;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* ===== Layout Utilities ===== */
+        .login-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 28rem;
+        }
+        .decorative-circle {
+            position: absolute;
+            width: 16rem;
+            height: 16rem;
+            border-radius: 50%;
+            filter: blur(48px);
+            pointer-events: none;
+        }
+        .decorative-circle-gold {
+            top: -5rem;
+            right: -5rem;
+            background: rgba(244,201,0,0.1);
+        }
+        .decorative-circle-blue {
+            bottom: -5rem;
+            left: -5rem;
+            background: rgba(37,99,235,0.1);
+        }
+
+        /* ===== Header ===== */
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .logo-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 4rem;
+            height: 4rem;
+            border-radius: 1rem;
+            background: #f4c900;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(244,201,0,0.3);
+        }
+        .logo-box svg {
+            width: 2rem;
+            height: 2rem;
+            color: #0f172a;
+        }
+        .login-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+        }
+        .login-subtitle {
+            font-size: 0.875rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+        }
+
+        /* ===== Form ===== */
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #cbd5e1;
+            margin-bottom: 0.375rem;
+        }
+        .password-wrapper {
+            position: relative;
+        }
+        .toggle-password-btn {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 0;
+            transition: color 0.2s;
+        }
+        .toggle-password-btn:hover {
+            color: #e2e8f0;
+        }
+        .toggle-password-btn svg {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        /* ===== Remember Me ===== */
+        .remember-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .remember-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+        .remember-label input[type="checkbox"] {
+            width: 1rem;
+            height: 1rem;
+            border-radius: 0.25rem;
+            accent-color: #f4c900;
+        }
+        .remember-label span {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        /* ===== Footer ===== */
+        .login-footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 1.5rem;
+        }
+
+        /* ===== Error Box ===== */
+        .error-box {
+            margin-bottom: 1.25rem;
+            border-radius: 0.75rem;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 0.75rem 1rem;
+        }
+        .error-content {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #f87171;
+            font-size: 0.875rem;
+        }
+        .error-content svg {
+            width: 1rem;
+            height: 1rem;
+            flex-shrink: 0;
         }
     </style>
 </head>
-<body class="login-bg flex items-center justify-center p-4">
-    <div class="dot-pattern fixed inset-0 opacity-50 pointer-events-none"></div>
+<body class="login-bg">
+    <div class="dot-pattern"></div>
 
-    <div class="relative w-full max-w-md">
-        {{-- Decorative circle --}}
-        <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#f4c900]/10 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-20 -left-20 w-64 h-64 rounded-full bg-blue-600/10 blur-3xl pointer-events-none"></div>
+    <div class="login-wrapper">
+        {{-- Decorative circles --}}
+        <div class="decorative-circle decorative-circle-gold"></div>
+        <div class="decorative-circle decorative-circle-blue"></div>
 
         {{-- Card --}}
-        <div class="glass-card rounded-3xl p-8 relative z-10">
+        <div class="glass-card">
             {{-- Logo & Header --}}
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#f4c900] mb-4 shadow-lg shadow-[#f4c900]/30">
-                    <svg class="w-8 h-8 text-[#0f172a]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <div class="login-header">
+                <div class="logo-box">
+                    <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                     </svg>
                 </div>
-                <h1 class="text-2xl font-bold text-white">Kerja Sama BSKJI</h1>
-                <p class="text-sm text-slate-400 mt-1">Masuk ke sistem manajemen kerja sama</p>
+                <h1 class="login-title">Kerja Sama BSKJI</h1>
+                <p class="login-subtitle">Masuk ke sistem manajemen kerja sama</p>
             </div>
 
             {{-- Error Messages --}}
             @if($errors->any())
-                <div class="mb-5 rounded-xl bg-red-500/20 border border-red-500/30 px-4 py-3">
-                    <div class="flex items-center gap-2 text-red-400 text-sm">
-                        <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <div class="error-box">
+                    <div class="error-content">
+                        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                         </svg>
                         {{ $errors->first() }}
@@ -82,11 +266,11 @@
             @endif
 
             {{-- Form --}}
-            <form method="POST" action="{{ route('login.post') }}" class="space-y-5">
+            <form method="POST" action="{{ route('login.post') }}" class="login-form">
                 @csrf
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Email</label>
+                <div class="form-group">
+                    <label for="email">Email</label>
                     <input
                         id="email"
                         type="email"
@@ -95,23 +279,23 @@
                         required
                         autofocus
                         placeholder="nama@bskji.go.id"
-                        class="input-field w-full rounded-xl px-4 py-3 text-sm"
+                        class="input-field"
                     >
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
-                    <div class="relative">
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
                         <input
                             id="password"
                             type="password"
                             name="password"
                             required
                             placeholder="••••••••"
-                            class="input-field w-full rounded-xl px-4 py-3 text-sm pr-10"
+                            class="input-field input-field-password"
                         >
-                        <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors">
-                            <svg id="eye-icon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <button type="button" onclick="togglePassword()" class="toggle-password-btn">
+                            <svg id="eye-icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
@@ -119,19 +303,19 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="remember" class="w-4 h-4 rounded accent-[#f4c900]">
-                        <span class="text-sm text-slate-400">Ingat saya</span>
+                <div class="remember-row">
+                    <label class="remember-label">
+                        <input type="checkbox" name="remember">
+                        <span>Ingat saya</span>
                     </label>
                 </div>
 
-                <button id="login-btn" type="submit" class="btn-login w-full rounded-xl py-3.5 text-sm font-bold tracking-wide">
+                <button id="login-btn" type="submit" class="btn-login">
                     Masuk ke Sistem
                 </button>
             </form>
 
-            <p class="text-center text-xs text-slate-500 mt-6">
+            <p class="login-footer">
                 &copy; {{ date('Y') }} BSKJI — Kementerian Perindustrian
             </p>
         </div>
