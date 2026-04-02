@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\KerjaSama;
 use App\Models\PengajuanKerjaSama;
+use App\Models\Survei;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\KerjaSamaExport;
+use Illuminate\Support\Facades\Storage;
 
 class KerjaSamaController extends Controller
 {
@@ -102,6 +104,24 @@ class KerjaSamaController extends Controller
         // Check if any filter is active
         $isFiltered = $request->has('balai') && $request->balai || $request->has('ruang_lingkup_umum') && $request->ruang_lingkup_umum || $request->has('search') && $request->search;
 
+        // Survey Index
+        $totalSurvei = Survei::count();
+        $avgDampak = 0;
+        $avgEfek = 0;
+        $totalIndex = 0;
+        if ($totalSurvei > 0) {
+            $surveis = Survei::all();
+            $dSum = 0;
+            $eSum = 0;
+            foreach($surveis as $s) {
+                $dSum += ($s->dampak_1 + $s->dampak_2 + $s->dampak_3 + $s->dampak_4 + $s->dampak_5 + $s->dampak_6) / 6;
+                $eSum += ($s->efektivitas_1 + $s->efektivitas_2 + $s->efektivitas_3 + $s->efektivitas_4) / 4;
+            }
+            $avgDampak = $dSum / $totalSurvei;
+            $avgEfek = $eSum / $totalSurvei;
+            $totalIndex = ($avgDampak * 0.6) + ($avgEfek * 0.4);
+        }
+
         return view('dashboard', compact(
             'kerjaSama',
             'totalKerjaSama',
@@ -116,7 +136,11 @@ class KerjaSamaController extends Controller
             'jenisPihakData',
             'balaiList',
             'ruangLingkupList',
-            'isFiltered'
+            'isFiltered',
+            'totalSurvei',
+            'avgDampak',
+            'avgEfek',
+            'totalIndex'
         ));
     }
 
@@ -168,47 +192,153 @@ class KerjaSamaController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'kode_kerjasama'       => 'required|string|max:100|unique:kerja_sama,kode_kerjasama',
-            'balai'                => 'required|string|max:255',
-            'judul_perjanjian'     => 'required|string',
-            'para_pihak'           => 'nullable|string|max:255',
-            'jenis_pihak'          => 'nullable|string|max:100',
-            'negara_mitra'         => 'nullable|string|max:100',
-            'ruang_lingkup'        => 'nullable|string|max:255',
-            'ruang_lingkup_umum'   => 'nullable|string|max:255',
-            'tanggal_penandatangan'=> 'nullable|date',
-            'durasi_perjanjian'    => 'nullable|string|max:100',
-            'durasi_bulan'         => 'nullable|integer',
-            'tanggal_akhir'        => 'nullable|date',
-            'proses_pelaksanaan'   => 'nullable|string|max:255',
-            'status'               => 'nullable|string|max:100',
-            'kendala'              => 'nullable|string',
-            'link'                 => 'nullable|string',
-            'catatan_pengaju'      => 'nullable|string',
-        ]);
+        $tipo = $request->input('tipe_laporan', 'mou');
 
-        // Simpan ke antrian pengajuan, BUKAN langsung ke kerja_sama
-        PengajuanKerjaSama::create([
-            'user_id'          => Auth::id(),
-            'balai'            => $validated['balai'],
-            'judul_perjanjian' => $validated['judul_perjanjian'],
-            'para_pihak'       => $validated['para_pihak'] ?? null,
-            'jenis_pihak'      => $validated['jenis_pihak'] ?? null,
-            'negara_mitra'     => $validated['negara_mitra'] ?? 'Indonesia',
-            'ruang_lingkup'    => $validated['ruang_lingkup'] ?? null,
-            'ruang_lingkup_umum'        => $validated['ruang_lingkup_umum'] ?? null,
-            'tanggal_penandatangan'     => $validated['tanggal_penandatangan'] ?? null,
-            'durasi_perjanjian'         => $validated['durasi_perjanjian'] ?? null,
-            'durasi_bulan'     => $validated['durasi_bulan'] ?? null,
-            'tanggal_akhir'    => $validated['tanggal_akhir'] ?? null,
-            'proses_pelaksanaan'=> $validated['proses_pelaksanaan'] ?? null,
-            'status'           => $validated['status'] ?? null,
-            'kendala'          => $validated['kendala'] ?? null,
-            'link'             => $validated['link'] ?? null,
-            'catatan_pengaju'  => $validated['catatan_pengaju'] ?? null,
-            'status_pengajuan' => 'pending',
-        ]);
+        if ($tipo === 'rapat') {
+            $validated = $request->validate([
+                'tanggal_kegiatan' => 'required|date',
+                'judul_rapat'      => 'required|string',
+                'pj'               => 'required|string|max:255',
+                'status_rapat'         => 'required|string',
+                'status_rapat_lainnya' => 'nullable|string|max:255',
+                'detail_kegiatan'      => 'required|string',
+                'file_dokumen'         => 'required|file|mimes:pdf,doc,docx|max:5120',
+                'catatan_pengaju'      => 'nullable|string',
+            ]);
+            
+            $statusFinal = $validated['status_rapat'];
+            if ($statusFinal === 'Lain-lain' && !empty($validated['status_rapat_lainnya'])) {
+                $statusFinal = $validated['status_rapat_lainnya'];
+            }
+            
+            $filePath = null;
+            if ($request->hasFile('file_dokumen')) {
+                $filePath = $request->file('file_dokumen')->store('dokumen_kerjasama', 'public');
+            }
+
+            PengajuanKerjaSama::create([
+                'user_id'          => Auth::id(),
+                'tipe_laporan'     => 'rapat',
+                'tanggal_penandatangan' => $validated['tanggal_kegiatan'],
+                'judul_perjanjian' => $validated['judul_rapat'],
+                'pj'               => $validated['pj'],
+                'status'           => $statusFinal,
+                'detail_kegiatan'  => $validated['detail_kegiatan'],
+                'file_path'        => $filePath,
+                'catatan_pengaju'  => $validated['catatan_pengaju'] ?? null,
+                'status_pengajuan' => 'pending',
+                // Balai default or optional? Let's use 'BSKJI' or null.
+                'balai'            => 'BSKJI (Hasil Rapat)',
+            ]);
+        } elseif ($request->tipe_laporan === 'survei') {
+            $validated = $request->validate([
+                'satker'                  => 'required|string',
+                'jenis_kerjasama'         => 'required|string',
+                'jenis_kerjasama_lainnya' => 'nullable|string|max:255',
+                'judul_kerjasama'         => 'required|string|max:255',
+                'mitra_kerjasama'         => 'required|string',
+                'tanggal_mulai_survei'    => 'required|date',
+                'tanggal_akhir_survei'    => 'required|date',
+                'file_survei'             => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
+                // Scores
+                'dampak_1' => 'required|integer|min:1|max:5',
+                'dampak_2' => 'required|integer|min:1|max:5',
+                'dampak_3' => 'required|integer|min:1|max:5',
+                'dampak_4' => 'required|integer|min:1|max:5',
+                'dampak_5' => 'required|integer|min:1|max:5',
+                'dampak_6' => 'required|integer|min:1|max:5',
+                'efektivitas_1' => 'required|integer|min:1|max:5',
+                'efektivitas_2' => 'required|integer|min:1|max:5',
+                'efektivitas_3' => 'required|integer|min:1|max:5',
+                'efektivitas_4' => 'required|integer|min:1|max:5',
+            ]);
+
+            $jenisFinal = $validated['jenis_kerjasama'];
+            if ($jenisFinal === 'Lainnya' && !empty($validated['jenis_kerjasama_lainnya'])) {
+                $jenisFinal = $validated['jenis_kerjasama_lainnya'];
+            }
+
+            $filePath = null;
+            if ($request->hasFile('file_survei')) {
+                $file = $request->file('file_survei');
+                $filename = time() . '_' . $file->getClientOriginalName();
+                $filePath = $file->storeAs('survei_dokumen', $filename, 'public');
+            }
+
+            \App\Models\Survei::create([
+                'user_id'                 => Auth::id(),
+                'satker'                  => $validated['satker'],
+                'jenis_kerjasama'         => $jenisFinal,
+                'judul_kerjasama'         => $validated['judul_kerjasama'],
+                'mitra_kerjasama'         => $validated['mitra_kerjasama'],
+                'tanggal_mulai'           => $validated['tanggal_mulai_survei'],
+                'tanggal_akhir'           => $validated['tanggal_akhir_survei'],
+                'file_path'               => $filePath,
+                'status'                  => 'pending',
+                // Scores
+                'dampak_1' => $validated['dampak_1'],
+                'dampak_2' => $validated['dampak_2'],
+                'dampak_3' => $validated['dampak_3'],
+                'dampak_4' => $validated['dampak_4'],
+                'dampak_5' => $validated['dampak_5'],
+                'dampak_6' => $validated['dampak_6'],
+                'efektivitas_1' => $validated['efektivitas_1'],
+                'efektivitas_2' => $validated['efektivitas_2'],
+                'efektivitas_3' => $validated['efektivitas_3'],
+                'efektivitas_4' => $validated['efektivitas_4'],
+            ]);
+            
+            return redirect()->route('dashboard')
+                ->with('success', 'Survei manfaat berhasil dikirim! Terima kasih atas partisipasi Anda.');
+
+        } else {
+            $validated = $request->validate([
+                'kode_kerjasama'       => 'required|string|max:100|unique:kerja_sama,kode_kerjasama',
+                'balai'                => 'required|string|max:255',
+                'judul_perjanjian'     => 'required|string',
+                'para_pihak'           => 'nullable|string|max:255',
+                'jenis_pihak'          => 'nullable|string|max:100',
+                'negara_mitra'         => 'nullable|string|max:100',
+                'ruang_lingkup'        => 'nullable|string|max:255',
+                'ruang_lingkup_umum'   => 'nullable|string|max:255',
+                'tanggal_penandatangan'=> 'nullable|date',
+                'durasi_perjanjian'    => 'nullable|string|max:100',
+                'durasi_bulan'         => 'nullable|integer',
+                'tanggal_akhir'        => 'nullable|date',
+                'proses_pelaksanaan'   => 'nullable|string|max:255',
+                'status'               => 'nullable|string|max:100',
+                'kendala'              => 'nullable|string',
+                'file_dokumen'         => 'required|file|mimes:pdf,doc,docx|max:5120',
+                'catatan_pengaju'      => 'nullable|string',
+            ]);
+
+            $filePath = null;
+            if ($request->hasFile('file_dokumen')) {
+                $filePath = $request->file('file_dokumen')->store('dokumen_kerjasama', 'public');
+            }
+
+            PengajuanKerjaSama::create([
+                'user_id'          => Auth::id(),
+                'tipe_laporan'     => 'mou',
+                'balai'            => $validated['balai'],
+                'judul_perjanjian' => $validated['judul_perjanjian'],
+                'para_pihak'       => $validated['para_pihak'] ?? null,
+                'jenis_pihak'      => $validated['jenis_pihak'] ?? null,
+                'negara_mitra'     => $validated['negara_mitra'] ?? 'Indonesia',
+                'ruang_lingkup'    => $validated['ruang_lingkup'] ?? null,
+                'ruang_lingkup_umum'      => $validated['ruang_lingkup_umum'] ?? null,
+                'tanggal_penandatangan'   => $validated['tanggal_penandatangan'] ?? null,
+                'durasi_perjanjian'       => $validated['durasi_perjanjian'] ?? null,
+                'durasi_bulan'     => $validated['durasi_bulan'] ?? null,
+                'tanggal_akhir'    => $validated['tanggal_akhir'] ?? null,
+                'proses_pelaksanaan'=> $validated['proses_pelaksanaan'] ?? null,
+                'status'           => $validated['status'] ?? null,
+                'kendala'          => $validated['kendala'] ?? null,
+                'file_path'        => $filePath,
+                'catatan_pengaju'  => $validated['catatan_pengaju'] ?? null,
+                'status_pengajuan' => 'pending',
+            ]);
+        }
 
         return redirect()->route('pengajuan-ks.index')
             ->with('success', 'Laporan kerja sama berhasil dikirim! Menunggu persetujuan admin.');

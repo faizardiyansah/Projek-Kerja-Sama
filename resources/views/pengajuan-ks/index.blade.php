@@ -83,7 +83,12 @@
                                 <div class="flex items-start justify-between gap-3">
                                     <div>
                                         <p class="font-semibold text-gray-800 leading-snug">{{ Str::limit($item->judul_perjanjian, 80) }}</p>
-                                        <p class="text-xs text-gray-400 mt-0.5">{{ $item->balai ?? '-' }} • Diajukan {{ $item->created_at->diffForHumans() }}</p>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-gray-100 text-gray-500 border border-gray-200">
+                                                {{ $item->tipe_laporan === 'rapat' ? 'Hasil Rapat' : 'MoU' }}
+                                            </span>
+                                            <p class="text-xs text-gray-400">{{ $item->balai ?? '-' }} • Diajukan {{ $item->created_at->diffForHumans() }}</p>
+                                        </div>
                                     </div>
                                     <span class="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold {{ $badgeClass }}">
                                         {{ $badgeIcon }} {{ $item->statusLabel }}

@@ -13,8 +13,11 @@ class PengajuanKerjaSama extends Model
 
     protected $fillable = [
         'user_id',
+        'tipe_laporan',
         'balai',
         'judul_perjanjian',
+        'pj',
+        'detail_kegiatan',
         'para_pihak',
         'jenis_pihak',
         'negara_mitra',
@@ -31,6 +34,7 @@ class PengajuanKerjaSama extends Model
         'status_in_progress',
         'kendala',
         'link',
+        'file_path',
         'catatan_pengaju',
         'status_pengajuan',
         'catatan_admin',

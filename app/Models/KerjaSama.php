@@ -20,9 +20,12 @@ class KerjaSama extends Model
 
     protected $fillable = [
         'kode_kerjasama',
+        'tipe_laporan',
         'nomor_urut',
         'balai',
         'judul_perjanjian',
+        'pj',
+        'detail_kegiatan',
         'para_pihak',
         'jenis_pihak',
         'negara_mitra',
@@ -38,6 +41,7 @@ class KerjaSama extends Model
         'status',
         'kendala',
         'link',
+        'file_path',
     ];
 
     protected $casts = [

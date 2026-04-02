@@ -158,7 +158,15 @@
                         <p class="text-xs text-gray-400 font-medium">Proses Pelaksanaan</p>
                         <p class="text-sm font-medium text-gray-700 mt-0.5">{{ $kerjaSama->proses_pelaksanaan ?? '-' }}</p>
                     </div>
-                    @if($kerjaSama->link)
+                    @if($kerjaSama->file_path)
+                    <div>
+                        <p class="text-xs text-gray-400 font-medium">Dokumen Lampiran</p>
+                        <a href="{{ asset('storage/' . $kerjaSama->file_path) }}" target="_blank" class="inline-flex items-center gap-2 mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-xs font-bold border border-blue-100 hover:bg-blue-100 transition-all">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12L12 16.5m0 0l4.5-4.5M12 16.5V3"/></svg>
+                            Unduh Dokumen
+                        </a>
+                    </div>
+                    @elseif($kerjaSama->link)
                     <div>
                         <p class="text-xs text-gray-400 font-medium">Link Dokumen</p>
                         <a href="{{ $kerjaSama->link }}" target="_blank" class="text-sm font-medium text-blue-600 hover:text-blue-700 mt-0.5 flex items-center gap-1">

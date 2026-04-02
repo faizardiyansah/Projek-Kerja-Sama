@@ -6,6 +6,9 @@ use App\Models\User;
 use App\Models\PengajuanSurat;
 use App\Models\PengajuanKerjaSama;
 use App\Models\KerjaSama;
+use App\Models\Survei;
+use App\Exports\SurveiExport;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
@@ -29,11 +32,31 @@ class AdminController extends Controller
                                 ->limit(5)
                                 ->get();
 
+        // Survey stats
+        $totalSurvei = Survei::count();
+        $avgDampak = 0;
+        $avgEfektivitas = 0;
+        $totalIndex = 0;
+
+        if ($totalSurvei > 0) {
+            $surveis = Survei::all();
+            $dampakSum = 0;
+            $efekSum = 0;
+            foreach($surveis as $s) {
+                $dampakSum += ($s->dampak_1 + $s->dampak_2 + $s->dampak_3 + $s->dampak_4 + $s->dampak_5 + $s->dampak_6) / 6;
+                $efekSum += ($s->efektivitas_1 + $s->efektivitas_2 + $s->efektivitas_3 + $s->efektivitas_4) / 4;
+            }
+            $avgDampak = $dampakSum / $totalSurvei;
+            $avgEfektivitas = $efekSum / $totalSurvei;
+            $totalIndex = ($avgDampak * 0.6) + ($avgEfektivitas * 0.4);
+        }
+
         return view('admin.dashboard', compact(
             'totalMembers', 'activeMembers',
             'totalPengajuan', 'pendingPengajuan',
             'disetujui', 'ditolak',
-            'totalKerjaSama', 'recentPengajuan'
+            'totalKerjaSama', 'recentPengajuan',
+            'totalSurvei', 'avgDampak', 'avgEfektivitas', 'totalIndex'
         ));
     }
 
@@ -330,8 +353,11 @@ class AdminController extends Controller
         // Pindahkan data ke tabel kerja_sama
         KerjaSama::create([
             'kode_kerjasama'          => $kode,
+            'tipe_laporan'            => $pengajuanKs->tipe_laporan ?? 'mou',
             'balai'                   => $pengajuanKs->balai,
             'judul_perjanjian'        => $pengajuanKs->judul_perjanjian,
+            'pj'                      => $pengajuanKs->pj,
+            'detail_kegiatan'         => $pengajuanKs->detail_kegiatan,
             'para_pihak'              => $pengajuanKs->para_pihak,
             'jenis_pihak'             => $pengajuanKs->jenis_pihak,
             'negara_mitra'            => $pengajuanKs->negara_mitra ?? 'Indonesia',
@@ -346,6 +372,7 @@ class AdminController extends Controller
             'status'                  => $pengajuanKs->status,
             'kendala'                 => $pengajuanKs->kendala,
             'link'                    => $pengajuanKs->link,
+            'file_path'               => $pengajuanKs->file_path,
         ]);
 
         // Update status pengajuan
@@ -357,7 +384,7 @@ class AdminController extends Controller
         ]);
 
         return redirect()->route('admin.pengajuan-ks')
-            ->with('success', "Pengajuan '{$pengajuanKs->judul_perjanjian}' disetujui! Nomor Surat: {$kode}");
+            ->with('success', "Pengajuan '{$pengajuanKs->judul_perjanjian}' disetujui! Nomor MoU: {$kode}");
     }
 
     public function rejectPengajuanKs(Request $request, PengajuanKerjaSama $pengajuanKs)
@@ -375,5 +402,50 @@ class AdminController extends Controller
 
         return redirect()->route('admin.pengajuan-ks')
             ->with('success', "Pengajuan '{$pengajuanKs->judul_perjanjian}' telah ditolak.");
+    }
+
+    // ========================
+    // HASIL SURVEI MANFAAT
+    // ========================
+    public function survei(Request $request)
+    {
+        $query = Survei::with('user');
+
+        if ($request->search) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('judul_kerjasama', 'like', "%{$search}%")
+                  ->orWhere('satker', 'like', "%{$search}%")
+                  ->orWhere('mitra_kerjasama', 'like', "%{$search}%")
+                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($request->satker) {
+            $query->where('satker', $request->satker);
+        }
+
+        $surveis = $query->orderByDesc('created_at')->paginate(10)->withQueryString();
+        $satkerList = Survei::select('satker')->distinct()->pluck('satker');
+
+        return view('admin.survei.index', compact('surveis', 'satkerList'));
+    }
+
+    public function exportSurvei()
+    {
+        return Excel::download(new SurveiExport, 'Rekap_Survei_Manfaat_' . now()->format('Y-m-d') . '.xlsx');
+    }
+
+    public function showSurvei(Survei $survei)
+    {
+        $survei->load('user');
+        return view('admin.survei.show', compact('survei'));
+    }
+
+    public function destroySurvei(Survei $survei)
+    {
+        $judul = $survei->judul_kerjasama;
+        $survei->delete();
+        return redirect()->route('admin.survei')->with('success', "Data survei '{$judul}' berhasil dihapus.");
     }
 }

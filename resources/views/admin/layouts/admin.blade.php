@@ -94,6 +94,15 @@
                 @endif
             </a>
 
+            {{-- Hasil Survei --}}
+            <a href="{{ route('admin.survei') }}"
+               class="nav-item {{ request()->routeIs('admin.survei*') ? 'nav-active' : 'text-slate-300' }} flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200">
+                <svg class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .407.16.795.446 1.081a1.53 1.53 0 001.082.446c.23 0 .453-.035.663-.1L11.35 3.836zm10.662 10.662L16.5 10.162M12 3v1.5m0 16.5V21m9-9h-1.5M4.5 12H3m14.121-7.121l-1.06 1.06m-9.122 9.122l-1.06 1.06m9.122 0l1.06 1.06M7.121 7.121l1.06 1.06" />
+                </svg>
+                Hasil Survei Manfaat
+            </a>
+
             {{-- Manajemen Member --}}
             <a href="{{ route('admin.members') }}"
                class="nav-item {{ request()->routeIs('admin.members*') ? 'nav-active' : 'text-slate-300' }} flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200">

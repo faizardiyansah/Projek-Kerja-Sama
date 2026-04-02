@@ -79,4 +79,10 @@ Route::middleware(['auth.user', 'admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/pengajuan-ks/{pengajuanKs}', [AdminController::class, 'showPengajuanKs'])->name('pengajuan-ks.show');
     Route::patch('/pengajuan-ks/{pengajuanKs}/approve', [AdminController::class, 'approvePengajuanKs'])->name('pengajuan-ks.approve');
     Route::patch('/pengajuan-ks/{pengajuanKs}/reject', [AdminController::class, 'rejectPengajuanKs'])->name('pengajuan-ks.reject');
+    
+    // Hasil Survei Manfaat
+    Route::get('/survei', [AdminController::class, 'survei'])->name('survei');
+    Route::get('/survei/export', [AdminController::class, 'exportSurvei'])->name('survei.export');
+    Route::get('/survei/{survei}', [AdminController::class, 'showSurvei'])->name('survei.show');
+    Route::delete('/survei/{survei}', [AdminController::class, 'destroySurvei'])->name('survei.destroy');
 });
